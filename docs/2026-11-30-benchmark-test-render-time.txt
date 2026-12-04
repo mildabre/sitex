@@ -42,11 +42,26 @@ optimalizace autoloadingu a vypnutí scanování mtime v opcache.
 
 Porovnání s Nette:
 
-Na homepage bez databáze v production mode po optimalizaci bylo dosaženo 5.6 ms, to je cca 30 x pomalejší.
+Na homepage bez databáze v production mode po optimalizaci bylo dosaženo 5.6 ms, to je cca 30 x pomalejší. Na Linux serveru
+VPS bylo dosaženo 4.0 ms jako nejlepší čas z rozptylu. Nette tedy umí být relativně rychlé, ale předpoklad je, po upgrade
+Site na Sitex s full pipeline, že čas asi stoupne, ale mohl by se udržet pod na 0.4 ms. Pak by Sitex byl 10 x rychlejší
+než Nette, což je bomba!
+
+Čas na vytvoření reflexe třídy
+
+Překvapivě je relativně drahá jen první reflexe za HTTP request, přestože další reflexe jsou nezávislé, cachuje se asi
+reflexní kód. První reflexe cca 12 µs, další reflexe 2 µs. Reflexí budou na HTTP request jednotky, to nehraje roli,
+rozhodovat bude množství vykonávaného kódu a šablony. Rozhodující je jednoduchost architektury a konceptů.
+
+Session, připojení k databázi
+
+Linux produkce není tak strašné, db connection 0.15 až 0.2 ms, session pouze zápis 3 µs (velmi levné), čtení a zápis
+165 µs (CPU 45 µs) to ale není často. Z principu je ale dobré nevytvářet session v public sekcích webu.
 
 
 Závěr:
 
-PHP je neskutečně rychlé a zdržuje veškerý ekosystém okolo, včetně Apache, který se zdržuje hledáním .htaccess v každém
-podadresáři. Čas 0.18 ms na domácím PC v optimalizovaném FW na rychlost vypadá jako sci-fi, ale není. Pro relevantní
-porovnání s Nette by bylo potřeba za identických podmínek změřit homepage bez db dotazů.
+PHP je neskutečně rychlé a stránky zdržuje veškerý ekosystém okolo, včetně Apache, který se zdržuje hledáním .htaccess v každém
+podadresáři. Čas 0.18 ms na domácím PC v optimalizovaném FW na rychlost vypadá jako sci-fi, ale není. Nette na dobré
+mašině také není pomalé, ale moderní architekturou lze dosáhnout daleko lepších časů, pouhý 5 až 10 % zlomek času který
+spotřebuje Nette.
