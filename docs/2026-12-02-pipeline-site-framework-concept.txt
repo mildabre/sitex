@@ -1,0 +1,285 @@
+Pipeline based Site Framework
+=============================
+
+Účelem FW není vytvořit nový světový PHP framework, ale mít jednoduché privátní řešení pro malé webíky a současně si
+vyzkoušet a pochopit moderní frameworkové koncepty v prostředí PHP. FW tak bude učební prototyp pro ověření konceptů
+a pochopení konceptů do hloubky a příprava pro budoucí moderní světový PHP FW.
+
+
+Etapa - readonly web
+====================
+
+FW pro readonly public web, pipeline, error handling, canonizace, filtrace HTTP metod, CSRF protection (CrossOrigin),
+controllery a templating s parsováním bloků šablony a vkládáním do layoutu. FW povolí jen HTTP metody GET, POST a HEAD.
+
+
+Pipeline
+========
+
+ErrorHandler => RequestGuard => Canonical => MappedRedirect => Router => ControllerRunner (Controller, Template)
+
+
+Dispatcher
+==========
+
+Dispatcher je vstupní bod aplikace spouštěný z index.php, konstruktorem převezme $rootDir, $isLocalServer, které používá
+i Tracy, kterou je potřeba vložit do index.php.
+
+index.php => Dispatcher
+    $config = new Config - konstantami nebo settry ?? (production domain, debug mode, isLocalServer, isProductionServer)
+    $request = $this->createRequest()
+    $response = $this->startPipeline($request)
+    $response->send()
+
+
+Princip pipeline
+================
+
+Pipeline je řada stages za sebou, kterými prochází Request uživatele a každý stage zpracuje svoji úlohu.
+
+Stages mají tyto možnosti:
+    - propustit Request dál
+    - zamítnout Request (vrátit ErrorResponse)
+    - přesměrovat (vrátit RedirectResponse)
+    - zapsat výsledek své činnosti do Request-u (PSR-7 Request::with<*>())
+
+Poslední stage ControllerRunner vrací Response, který prolétne pipeline zpět do Dispatcheru, návrat Response je rychlý,
+série předání return value, cca pár nanosekund.
+
+
+RequestGuard
+============
+
+a) propustí pouze HTTP akce GET, POST a HEAD
+b) zkontroluje CrossOrigin (CSFR)
+
+- specifikovat co bude vracet
+
+
+Canonical
+=========
+
+Přesměruje na správný protokol podle server-location a na production doméně na kanonickou subdoménu, urlPath nemění.
+
+
+MappedRedirect
+==============
+
+Přesměruje staré url na nové podle mapy
+
+
+Router
+======
+
+Podle konfigurace a Request-u resolvne block, action a parametry requestu, vytvoří ReflectionClass controlleru, ověří
+signaturu metody akce včetně parametrů - int $id nebo string $slug proti Requestu.
+
+
+Block - Action - Page
+=====================
+
+Aplikace je členěná do subdirectory - bloků, které každý obsahuje jeden controller. Controllery obsluhují akce, každá akce
+má odpovídající metodu v controlleru. Url pak standardně vypadá takto <block>/<action>/<parameter>, kde parameter je
+definován signaturou metody akce:
+
+class PageController
+{
+    public function show(string $slug): void        #  odpovídá url /article/show/jake-bude-pocasi
+    {}
+}
+
+
+Router
+======
+
+Router provádí párování "match" url tří url segmentů /<block>/<action>[/<parameter>] na controller, metodu akce a parametr
+akce. Block.action musí matchnout 1 : 1, parametr se validuje zda lze převést na deklarovaný typ a pokud chybí zda je
+nullable, nebo má defaultní hodnotu.
+
+Segmenty url se validují podle ^[a-z0-9-]*$, max. počet segmentů je 3.
+
+Segmenty se transformují takto:
+    block - 'product-category' => 'ProductCategory'
+    action - 'list-product-category' => 'listProductCategory'
+
+Parametry se netransformují, pouze přetypují podle definice v signatuře.
+
+Pěkné url zajistí implicitní block 'Front' a implicitní action 'home', které segment v url nemají. To umožňuje pěkná url
+ve tvaru /some-page, nebo /article. Router provádí match takto:
+
+- první segment
+    - hledá podle segmentu controller, pokud ho najde nastaví block = segmentu, nebo nastaví 'Front'
+    - je-li block 'Front', hledá podle segmentu metodu ve FrontController, najde-li nastaví action = segment nebo nastaví 'home'
+    - je-li block.action 'Front.home', přidá parametr = segment
+
+- druhý segment
+    - je-li '<Block>.<action>', přidá parametr = segment
+    - je-li pouze '<Block>', hledá v <Block>Controller metodu podle segmentu, nenajde-li nastaví action = segment nebo nastaví 'home'
+    - je-li '<Block>.home', přidá parametr = segment
+
+- třetí segment
+    - přidá parametr = segment, pokud už existuje
+
+Pokud je nějaký segment redundantní a nelze ho matchnout, nebo nastane jiný mismatch, vrátí ErrorResponse.
+
+Při přidávání parametru se rovnou použije jméno ze signatury, kontroluje se povinný typ string, nesmí být nullable,
+nesmí mít default hodnotu (zjednodušujeme jak se dá).
+
+Výsledek matchnutého url zapíše Router do objektu Route uvnitř v Request-u.
+
+
+Route
+=====
+
+Route je součástí Request-u a obsahuje výsledek práce Routeru:
+    - $block např. 'ProductCategory'
+    - $action, např. 'create'
+    - $parameterName, $parameterType, mixed $parameterValue
+
+
+Konflikty implicitních segmentů
+===============================
+
+U malého webu není problém shadowing jmen bloků, akcí a hodnot parametrů, to lze ohlídat ručně. FW nutně toto řešit nemusí,
+ale můžeme přidat jednoduchý Checker, který by v debug módu kontroloval při prokliku zda nedochází k shadowingu - třeba tak,
+že resolvne všechny varianty a ověří že jich není více.
+
+
+ControllerRunner
+================
+
+Na konci pipeline se spustí #Startup a action metoda controlleru a vykreslí šablona pomocí Template. Protože action metoda
+controlleru vrací Response, PageView nebo void, kde PageView/void znamená "spusť Template a předej mu PageView, které je
+k dispozici", je vhodné toto zpracování zastřešit v samostatném objektu ControllerRunner. Dalším důvodem je řízení životního
+cyklu controlleru zvenku, nikoliv interní metodou run(), která by plevelila API controlleru.
+
+ControllerRunner vytvoří instanci controlleru a spustí jeho #Startup hook metody a metodu akce, do které dle potřeby předá
+předpřipravený argument.
+
+
+Controller
+==========
+
+Controller je tenká třída která obsahuje:
+    #Startup hook metody
+    metody akcí
+    #Render hook metody
+
+#Startup    - interní startup() v abstract Controller je private a zajistí vytvoření $site i $view pro všechny controllery,
+              final controllery pak nastavují $site i $view v akcích nebo #Startup/#Render metodách
+#Render     - je určen pro inicializaci dat pro layout, title, description a komponent pro layout, layout by se měl inicializovat
+              v #Render po zpracování POST (budoucnost) proto, aby se neinicializoval zbytečně při přesměrování nebo ajax snippet response.
+
+
+Template
+========
+
+přesune se sem kód z existující Site týkající se include šablony do bufferu, parsování bloků vyrendrované šablony,
+vložení do layoutu, uložení finálního html do HtmlResponse a odeslání finální Response. Přidáme rendrování XML, JSON,
+text/plain, ...
+
+
+Request
+=======
+
+Request je objektovou reprezentací http requestu, obsahuje:
+    - původní HTTP Request data vytáhnutá ze superglobals PHP - URL, Cookies, HTTP headers, $_POST, HTTP metoda, $_FILES
+    - zparsovaný
+
+Request - bude obsahovat rozparsované url, HTTP metodu, POST data, $_FILES, do requestu se dále budou zapisovat výsledky
+práce některých stages.
+
+
+Response
+========
+
+Dědí z abstract Response, předběžně uvažujeme o těchto typech:
+
+HtmlResponse
+RedirectResponse
+JsonResponse
+XmlResponse
+TestResponse
+
+...
+
+ErrorResponse
+
+JsonResponse a TextResponse se nezpracovávají Template, ale vytvářejí se přímo v controlleru. Otázka JsonResponse
+pro ajax snippety ze šablon je nyní mimo diskusi.
+
+
+
+Site
+====
+
+Site reprezentuje title, description, blok #content/#head, komponenty navigace a jiné pro šablonu layoutu, což používá
+celý web, nebo jeho část. Site je abstract class, ze které dědí final FrontSite, ...
+
+Instanci $site vytváří abstract Controller v privátním #Startup startup(), který běží jako první hook. Vlastní konfigurace
+$site se provádí v #Render (#Startup) metodě ve final controlleru, kdy již $site existuje. Dle potřeby lze $site konfigurovat
+pro akci odlišně v action metodě s použitím:
+
+$site->setLayout($layoutPath, important: true)          # $important = true zamkne layout a další nastavení se ignoruje
+
+
+Layout traity
+=============
+
+Pro sdílení jednotného nastavení $site přes několik bloků je vhodné použít trait s názvem podle konvence např.
+FrontLayout a vložit ho do více controllerů.
+
+
+View
+====
+
+View reprezentuje data a komponenty pro vykreslení v šabloně jedné akce.
+
+V šabloně akce bychom pak používali $view->renderForm(ArticleForm::class).
+Možná je $view lepší než $page.
+
+
+Metadata stránky
+================
+
+FW nabízí víc možností jak nastavit metadata stránky - title, description, komponenty, layout.
+
+Pokud se stránky vykreslují staticky přímo z PHP šablony, ne z databáze, je vhodné metadata stránky umístit přímo
+do bloku PHP kódu na začátku šablony (title, description), je to přehlednější.
+
+Při vykreslování stránek dynamicky z databáze je naopak praktičtější umístit metadata v databázi.
+
+
+Config
+======
+
+Základní konfigurace - production domain, debug mode, ....
+
+
+Etapa 2 - web s administrací
+============================
+
+Jen skica co se plánuje, ale toto není na pořadu dne a nebudeme toto nyní analyzovat.
+
+Web s CrossOrigin kontrolou POST metody, autentizací, autorizací, access mapou, session, formuláři a ukládáním jednoduchých
+dat do JSON souborů. RequestGuard propustí HTTP metody GET, POST a HEAD.
+
+Rozšíření pipeline:
+
+Mezi Router a Controller se vloží AccessGate, který odvodí Access z AccessMap a rozvětví pipeline na Access::Public a
+Access::Secured větve. Public větev je stejná jako pipeline etapy 1, Secured větev přidává autentizační stages:
+
+Session => Auth => Authorizer
+
+Pouze v secured větvi se tedy bude spouštět session, autentizace a autorizace. Pokud je ale uživatel již přihlášen, session
+se spustí i v public větvi, zatímco nepřihlášený uživatel nevyvolá zapnutí session.
+
+Auth vytvoří objekt Identity, který bude standardní reprezentací přihlášeného uživatele (jako světové FW).
+
+Chytrá myšlenka nevětvit pipeline, ale nechat Access::Public Request proběhnout bez vytváření session, autentizace a autorizace.
+
+
+Úkoly:
+
+Vypracovat koncepci chytrého vykreslování 404 a 403 stránek tak, aby s tím bylo co nejméně práce.
+.....
