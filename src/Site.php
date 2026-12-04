@@ -60,8 +60,12 @@ abstract class Site
         }
     }
 
-    public function redirectByMap(array $redirectMap): void
+    public function redirectByMap(?array $redirectMap = null): void
     {
+        if ($redirectMap === null) {
+            return;
+        }
+
         $key = $this->getRedirectKey($redirectMap);
 
         if ($key === null) {
