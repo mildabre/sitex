@@ -52,9 +52,14 @@ abstract class Site
         $this->badRequest = !preg_match('~^[a-z0-9-]*$~', $this->slug);
     }
 
-    public function canonicalize(string $domain): void
+    public function canonicalize(?string $domain = null): void
     {
+        if ($domain === null) {
+            return;
+        }
+
         $url = $this->getCanonicalUrl($domain);
+
         if ($url !== null) {
             $this->redirect($url);
         }
@@ -108,12 +113,17 @@ abstract class Site
 
     private function getCanonicalUrl(string $domain): ?string
     {
+        if ($this->isLocal) {
+            return null;
+        }
+
         $wwwDomain  = 'www.' . $domain;
         $isProductionDomain = preg_match('/^(.+\.)?' . preg_quote($domain, '/') . '$/i', $this->host);
 
         if ($isProductionDomain && $this->host !== $wwwDomain) {
             return 'https://' . $wwwDomain . $this->uri;
         }
+
         return null;
     }
 
