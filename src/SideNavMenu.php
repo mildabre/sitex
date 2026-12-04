@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sitex;
+
+/**
+ * @mixin Site
+ */
+trait SideNavMenu
+{
+    private array $menuData;
+
+    public function setMenuData(array $menuData): void
+    {
+        $this->menuData = $menuData;
+    }
+
+    public function sideMenuItems(int $indentCount = 0): string
+    {
+        $html = "";
+
+        $indent = str_repeat("\t", $indentCount);
+
+        foreach ($this->menuData as $key => $caption) {
+
+            if ($caption === "MENU_SPACER") {
+                $html .= "\n\n" . $indent . "<li class='menu-spacer'>&nbsp;</li>\n";
+
+            } else {
+                $slug = $key === self::HomeKey ? '' : $key;
+                $selected = $this->slug === $slug ? " class='selected'" : '';
+                $href = $this->basePath . '/' . $slug;
+                $html .= "\n" . $indent . "<li$selected><a href='$href'>$caption</a></li>";
+            }
+        }
+
+        $html .= "\n\n";
+
+        return $html;
+    }
+}

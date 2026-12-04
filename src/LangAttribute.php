@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sitex;
+
+use LogicException;
+
+/**
+ * @mixin Site
+ */
+trait LangAttribute
+{
+    private(set) string $lang = '';
+
+    public function setLang(string $lang): void
+    {
+        if (!in_array($lang, ['cs', 'en', 'de'])) {
+            throw new LogicException("Invalid argument \$lang.");
+        }
+        $this->lang = $lang;
+    }
+
+    public function langAttribute(): string
+    {
+        return $this->lang ? " lang=\"$this->lang\"" : '';
+    }
+}
