@@ -25,7 +25,7 @@ trait FrontToggleMenu
         }
     }
 
-    public function frontToggleMenu(Slot $slot, bool $toggle = false, bool $collapsed = true, int $indent = 0): string
+    public function frontToggleMenu(Slot $slot, bool $toggle, bool $collapsed, int $indent = 0): string
     {
         [$containerClass, $scrollClass] = match ($slot) {
             Slot::Top => ['toggle-menu-top', 'icon-scroll-down'],
