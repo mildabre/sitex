@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Bite\Site;
 
-
-use RuntimeException;
-
 /**
  * @mixin Site
  */
@@ -16,9 +13,7 @@ trait Analytics
     {
         $filepath = $this->rootDir . $file;
 
-        if ($this->debugMode && !is_file($filepath)) {
-            throw new RuntimeException("Analytics file '$filepath' not found.");
-        }
+        Helper::assertFileExists($this, $filepath);
 
         if (!$this->isLocal) {
             return file_get_contents($filepath);
