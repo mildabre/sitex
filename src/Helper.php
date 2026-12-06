@@ -19,4 +19,13 @@ class Helper
             throw new RuntimeException("Analytics file '$filepath' not found.");
         }
     }
+
+    public static function requireFile(Site $site, string $file): string
+    {
+        $filepath = $site->rootDir . '/' . $file;
+
+        self::assertFileExists($site, $filepath);
+
+        return file_get_contents($filepath);
+    }
 }
