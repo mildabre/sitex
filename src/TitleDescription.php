@@ -19,6 +19,6 @@ trait TitleDescription
 
     public function description(): string
     {
-        return $this->description ? "<meta name=\"description\" content=\"" . Helper::escape($this->description) . "\" />\n" : '';
+        return $this->description ? "<meta name=\"description\" content=\"" . Helper::escape($this->description) . "\">\n" : '';
     }
 }
