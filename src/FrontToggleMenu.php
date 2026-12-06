@@ -28,8 +28,8 @@ trait FrontToggleMenu
     public function frontToggleMenu(Slot $slot, bool $toggle, ?bool $collapsed = null, int $indent = 0): string
     {
         [$containerClass, $scrollClass] = match ($slot) {
-            Slot::Top => ['toggle-menu-top', 'icon-scroll-down'],
-            Slot::Bottom => ['toggle-menu-bottom', 'icon-scroll-up'],
+            Slot::TopMainMenu => ['toggle-menu-top', 'icon-scroll-down'],
+            Slot::BottomMainMenu => ['toggle-menu-bottom', 'icon-scroll-up'],
         };
 
         $collapsed = $toggle && $collapsed;                                     // prevent menu lock
@@ -39,7 +39,7 @@ trait FrontToggleMenu
         $lines = [];
         $lines[] = '<div class="toggle-menu ' . $containerClass . '"' . ($collapsed ? ' data-collapsed' : '') . '>';
 
-        if ($toggle && $slot === Slot::Top) {
+        if ($toggle && $slot === Slot::TopMainMenu) {
             array_push($lines, ...$this->frontToggleMenuToggler());
         }
 
@@ -53,7 +53,7 @@ trait FrontToggleMenu
 
         $lines[] = '    </nav>';
 
-        if ($toggle && $slot === Slot::Bottom) {
+        if ($toggle && $slot === Slot::BottomMainMenu) {
             array_push($lines, ...$this->frontToggleMenuToggler());
         }
 

@@ -6,6 +6,6 @@ namespace Bite\Site;
 
 enum Slot
 {
-    case Top;
-    case Bottom;
+    case TopMainMenu;
+    case BottomMainMenu;
 }
