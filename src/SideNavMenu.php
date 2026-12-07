@@ -29,8 +29,8 @@ trait SideNavMenu
 
             } else {
                 $slug = $key === self::HomeKey ? '' : $key;
-                $selected = $this->slug === $slug ? " class='selected'" : '';
-                $href = $this->basePath . '/' . $slug;
+                $selected = $this->request->slug === $slug ? " class='selected'" : '';
+                $href = $this->request->basePath . '/' . $slug;
                 $html .= "\n" . $indent . "<li$selected><a href='$href'>$caption</a></li>";
             }
         }
