@@ -12,27 +12,17 @@ abstract class Site
     public const string HomeKey = '@home';
 
     public function __construct(
+        public readonly Request $request,
         public readonly string $rootDir,
         public readonly bool $isLocal,
         public readonly bool $debugMode,
     ) {}
-
-    private(set) string $host;
-    private(set) string $protocol;
-    private(set) string $uri;
-    private(set) string $urlPath;
-    private(set) ?string $urlQuery;
-    private(set) string $basePath;
-    private(set) string $path;
-    private(set) string $slug;
 
     private(set) string|false|null $layoutFile = null;
 
     protected string $blockHead = '';
 
     protected string $blockContent = '';
-
-    private bool $badRequest = false;
 
     public function setLayoutFile(false|string|null $file): void
     {
@@ -43,13 +33,6 @@ abstract class Site
             throw new RuntimeException("Layout file '$file' not found.");
         }
         $this->layoutFile = $file;
-    }
-
-    public function initialize(): void
-    {
-        $this->parseUrl();
-
-        $this->badRequest = !preg_match('~^[a-z0-9-]*$~', $this->slug);
     }
 
     public function canonicalize(?string $domain = null): void
@@ -83,18 +66,22 @@ abstract class Site
             default => '/' . $key
         };
 
-        $urlQuery = $this->urlQuery ? '?' . $this->urlQuery : '';
+        // relativní Location => host z hlavičky se nepoužije (žádný open redirect)
+        $path = $this->request->basePath . $slug;
+        if ($path === '') {
+            $path = '/';
+        }
 
-        $url = $this->protocol . $this->host . $this->basePath . $slug . $urlQuery;
-        $this->redirect($url);
+        $this->redirect($path . $this->request->queryString());
     }
 
     public function renderPage(): void
     {
-        $pageKey = $this->slug === '' ? self::HomeKey : $this->slug;
+        $slug = $this->request->slug;
+        $pageKey = $slug === '' ? self::HomeKey : $slug;
         $file = $this->rootDir . '/pages/' . $pageKey . '.php';
 
-        if ($this->badRequest || $pageKey === '404' || !is_file($file)) {
+        if (!$this->request->isValid || $pageKey === '404' || !is_file($file)) {
             $this->render404Page();
         }
 
@@ -117,31 +104,23 @@ abstract class Site
             return null;
         }
 
-        $wwwDomain  = 'www.' . $domain;
-        $isProductionDomain = preg_match('/^(.+\.)?' . preg_quote($domain, '/') . '$/i', $this->host);
+        $host = $this->request->host;
+        $wwwDomain = 'www.' . $domain;
+        $isProductionDomain = preg_match('/^(.+\.)?' . preg_quote($domain, '/') . '$/i', $host);
 
-        if ($isProductionDomain && $this->host !== $wwwDomain) {
-            return 'https://' . $wwwDomain . $this->uri;
+        if ($isProductionDomain && $host !== $wwwDomain) {
+            // cílová doména je napevno, raw URI je zde bezpečné
+            return 'https://' . $wwwDomain . $this->request->uri;
         }
 
         return null;
     }
 
-    private function parseUrl(): void
-    {
-        $this->host = $_SERVER['HTTP_HOST'] ?? '';
-        $this->protocol = (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://';
-        $this->uri = $_SERVER['REQUEST_URI'];
-        $this->urlPath = parse_url($this->uri, PHP_URL_PATH) ?: '/';
-        $this->urlQuery = parse_url($this->uri, PHP_URL_QUERY) ?: null;
-        $this->basePath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
-        $this->path = substr($this->urlPath, strlen($this->basePath));
-        $this->slug = ltrim($this->path, '/');
-    }
-
     private function getRedirectKey(array $redirectMap): ?string
     {
-        return array_key_exists($this->slug, $redirectMap) ? $redirectMap[$this->slug] : null;
+        $slug = $this->request->slug;
+
+        return array_key_exists($slug, $redirectMap) ? $redirectMap[$slug] : null;
     }
 
     private function redirect(string $url): never
