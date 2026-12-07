@@ -47,7 +47,7 @@ trait FrontToggleMenu
 
         foreach ($this->frontToggleMenuItems() as [$segment, $key, $caption, $scroll]) {
             $class = $this->frontToggleMenuClass('nav-button', $key === $currentKey ? 'selected' : null, $scroll ? $scrollClass : null);
-            $href = Helper::escape($this->basePath . '/' . $segment);
+            $href = Helper::escape($this->request->basePath . '/' . $segment);
             $lines[] = '        <a class="' . $class . '" href="' . $href . '">' . Helper::escape($caption) . '</a>';
         }
 
@@ -88,7 +88,7 @@ trait FrontToggleMenu
 
     private function frontToggleMenuCurrentKey(): string
     {
-        return $this->slug === '' ? self::HomeKey : $this->slug;
+        return $this->request->slug === '' ? self::HomeKey : $this->request->slug;
     }
 
     /**
