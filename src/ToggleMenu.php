@@ -7,7 +7,7 @@ namespace Bite\Site;
 /**
  * @mixin Site
  */
-trait FrontToggleMenu
+trait ToggleMenu
 {
     private string $expandCaption = 'Menu';
     private string $collapseCaption = 'Zavřít menu';
