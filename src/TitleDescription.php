@@ -14,10 +14,10 @@ trait TitleDescription
 
     public function title(): string
     {
-        return $this->title ? "<title>" . Helper::escape($this->title) . "</title>\n" : '';
+        return Helper::escape($this->title ?: $this->defaultTitle);
     }
 
-    public function description(): string
+    public function descriptionTag(): string
     {
         return $this->description ? "<meta name=\"description\" content=\"" . Helper::escape($this->description) . "\">\n" : '';
     }
