@@ -70,7 +70,7 @@ abstract class Controller
         $this->redirect('https://' . $wwwDomain . $this->request->uri);     // target domain is fixed, raw URI is safe here
     }
 
-    private function redirectByMap(): void
+    private function redirectByMap(): void          // intentionally omits check Request::$isValid
     {
         $slug = $this->request->slug;
 
