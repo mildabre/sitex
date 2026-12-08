@@ -12,9 +12,11 @@ trait TitleDescription
     public string $title = '';
     public string $description = '';
 
+    abstract protected function defaultTitle(): string;
+
     public function title(): string
     {
-        return Helper::escape($this->title ?: $this->defaultTitle);
+        return Helper::escape($this->title ?: $this->defaultTitle());
     }
 
     public function descriptionTag(): string
