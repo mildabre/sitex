@@ -13,12 +13,12 @@ trait Analytics
     {
         $filepath = $this->rootDir . $file;
 
-        Helper::assertFileExists($this, $filepath);
+        Helper::assertFileExists($filepath);
 
-        if (!$this->isLocal) {
+        if ($this->isProduction) {
             return file_get_contents($filepath);
         }
 
-        return "<!--  (analytics)  -->";
+        return "<!--  (analytics)  -->\n";
     }
 }
