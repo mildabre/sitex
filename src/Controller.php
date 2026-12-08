@@ -143,6 +143,7 @@ abstract class Controller
             (static function () use ($__file, $site): void {
                 include $__file;
             })();
+
         } catch (Throwable $e) {
             ob_end_clean();
             throw $e;
