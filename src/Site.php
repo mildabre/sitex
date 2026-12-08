@@ -15,9 +15,12 @@ abstract class Site
 {
     public const string HomeKey = '@home';
 
+    abstract protected string $defaultTitle { get; }
+
     public function __construct(
         public readonly Request $request,
         public readonly string $rootDir,
+        protected readonly bool $isProduction,
     ) {}
 
     /**
