@@ -11,7 +11,7 @@ trait SideNavMenu
 {
     private array $menuData;
 
-    public function setMenuData(array $menuData): void
+    public function setSideNavMenu(array $menuData): void
     {
         $this->menuData = $menuData;
     }
