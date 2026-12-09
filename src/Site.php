@@ -30,7 +30,7 @@ abstract class Site
 
     protected string $blockContent = '';
 
-    public function setLayoutFile(string|false $file): void
+    public function setLayoutFile(string|false $file): static
     {
         if (is_string($file)) {
             if (!str_starts_with($file, $this->rootDir . '/')) {
@@ -42,6 +42,8 @@ abstract class Site
         }
 
         $this->layoutFile = $file;
+
+        return $this;
     }
 
     public function blockHead(): string
