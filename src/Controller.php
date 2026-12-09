@@ -21,6 +21,7 @@ abstract class Controller
     final public function __construct(
         protected readonly Request $request,
         protected readonly string $rootDir,
+        private readonly string $error404Template,
     ) {
         $domain = $this->canonicalDomain;
 
@@ -45,10 +46,15 @@ abstract class Controller
 
         if ($file === null) {
             http_response_code(404);
-            $file = $this->rootDir . '/pages/error/error404.php';
+            $file = $this->error404Template;
         }
 
-        $this->render($site, $file);
+        try {
+            $this->render($site, $file);
+
+        } catch (NotFoundException) {
+            $this->render($site, $this->error404Template);
+        }
     }
 
     private function methodNotAllowed(): void
