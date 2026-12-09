@@ -14,7 +14,7 @@ trait ToggleMenu
 
     private array $frontToggleMenuData = [];
 
-    public function setToggleMenu(array $data, ?string $expandCaption = null, ?string $collapseCaption = null): void
+    public function setToggleMenu(array $data, ?string $expandCaption = null, ?string $collapseCaption = null): static
     {
         $this->frontToggleMenuData = $data;
         if ($expandCaption !== null) {
@@ -23,6 +23,8 @@ trait ToggleMenu
         if ($collapseCaption !== null) {
             $this->collapseCaption = $collapseCaption;
         }
+
+        return $this;
     }
 
     public function frontToggleMenu(Slot $slot, bool $toggle, ?bool $collapsed = null, int $indent = 0): string
