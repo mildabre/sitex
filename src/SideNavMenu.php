@@ -11,9 +11,11 @@ trait SideNavMenu
 {
     private array $menuData;
 
-    public function setSideNavMenu(array $menuData): void
+    public function setSideNavMenu(array $menuData): static
     {
         $this->menuData = $menuData;
+
+        return $this;
     }
 
     public function sideMenuItems(int $indentCount = 0): string
