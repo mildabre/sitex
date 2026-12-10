@@ -29,7 +29,7 @@ abstract class Controller
             && in_array($request->host, [$domain, 'www.' . $domain], true);
     }
 
-    abstract protected function createSite(): Site;     // create and configure template context (layout, lang, menu, ...).
+    abstract protected function createView(): View;     // create and configure template context (layout, lang, menu, ...).
 
     final public function run(): void
     {
@@ -41,7 +41,7 @@ abstract class Controller
         $this->canonicalize();
         $this->redirectByMap();
 
-        $site = $this->createSite();
+        $view = $this->createView();
         $file = $this->resolvePageFile();
 
         if ($file === null) {
@@ -50,10 +50,10 @@ abstract class Controller
         }
 
         try {
-            $this->render($site, $file);
+            $this->render($view, $file);
 
         } catch (NotFoundException) {
-            $this->render($site, $this->error404Template);
+            $this->render($view, $this->error404Template);
         }
     }
 
@@ -87,7 +87,7 @@ abstract class Controller
         $key = $this->redirectMap[$slug];
 
         $target = match ($key) {
-            Site::HomeKey => '/',
+            View::HomeKey => '/',
             '' => '',
             default => '/' . $key
         };
@@ -112,21 +112,21 @@ abstract class Controller
             return null;
         }
 
-        $pageKey = $this->request->slug === '' ? Site::HomeKey : $this->request->slug;
+        $pageKey = $this->request->slug === '' ? View::HomeKey : $this->request->slug;
         $file = $this->rootDir . '/pages/' . $pageKey . '.php';
 
         return $pageKey !== '404' && is_file($file) ? $file : null;
     }
 
-    private function render(Site $site, string $file): void
+    private function render(View $view, string $file): void
     {
-        [$content, $head] = $this->parseBlocks(self::capture($file, $site), $file);
-        $site->attachBlocks($content, $head);
+        [$content, $head] = $this->parseBlocks(self::capture($file, $view), $file);
+        $view->attachBlocks($content, $head);
 
-        $layoutFile = $site->layoutFile;
+        $layoutFile = $view->layoutFile;
 
         if ($layoutFile === null) {
-            throw new LogicException("Layout file not set, call \$site->setLayoutFile() in createSite() or in page template.");
+            throw new LogicException("Layout file not set, call \$view->setLayoutFile() in createView() or in page template.");
         }
 
         if ($layoutFile === false) {
@@ -138,15 +138,15 @@ abstract class Controller
             return;
         }
 
-        echo self::capture($layoutFile, $site);
+        echo self::capture($layoutFile, $view);
     }
 
-    private static function capture(string $__file, Site $site): string
+    private static function capture(string $__file, View $view): string
     {
         ob_start();
 
         try {
-            (static function () use ($__file, $site): void {
+            (static function () use ($__file, $view): void {
                 include $__file;
             })();
 

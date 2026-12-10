@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Bite\Site;
 
 /**
- * @mixin Site
+ * @mixin View
  */
 trait SideNavMenu
 {

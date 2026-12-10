@@ -7,7 +7,7 @@ namespace Bite\Site;
 use LogicException;
 
 /**
- * @mixin Site
+ * @mixin View
  */
 trait LangAttribute
 {

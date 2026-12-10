@@ -9,9 +9,9 @@ use RuntimeException;
 
 /**
  * template context, layout file, data, page template blocks
- * optional features (title, description, lang, ...) are mixed into final FrontSite/AdminSite via traits
+ * optional features (title, description, lang, ...) are mixed into final FrontView/AdminView via traits
  */
-abstract class Site
+abstract class View
 {
     public const string HomeKey = '@home';
 

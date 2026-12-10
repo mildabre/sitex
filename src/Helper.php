@@ -20,9 +20,9 @@ class Helper
         }
     }
 
-    public static function requireFile(Site $site, string $file): string
+    public static function requireFile(View $view, string $file): string
     {
-        $filepath = $site->rootDir . '/' . $file;
+        $filepath = $view->rootDir . '/' . $file;
 
         self::assertFileExists($filepath);
 
