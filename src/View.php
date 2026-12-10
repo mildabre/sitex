@@ -34,7 +34,7 @@ abstract class View
     {
         if (is_string($file)) {
             if (!str_starts_with($file, $this->rootDir . '/')) {
-                throw new LogicException("Layout file '$file' must be absolute path inside rootDir, use \$site->rootDir . '/...'.");
+                throw new LogicException("Layout file '$file' must be absolute path inside rootDir, use \$view->rootDir . '/...'.");
             }
             if (!is_file($file)) {
                 throw new RuntimeException("Layout file '$file' not found.");
